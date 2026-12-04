@@ -1,0 +1,69 @@
+package mchorse.mappet.events;
+
+import mchorse.mappet.api.quests.Quest;
+import mchorse.mappet.api.quests.Quests;
+import mchorse.mappet.api.quests.objectives.AbstractObjective;
+import mchorse.mappet.api.quests.objectives.KillObjective;
+import mchorse.mappet.capabilities.MappetAttachments;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Handles gameplay events for Mappet quests (kill tracking, instant completion) and global triggers.
+ */
+public class MappetEventHandler {
+    @SubscribeEvent
+    public void onLivingDeath(LivingDeathEvent event) {
+        if (event.getEntity().level().isClientSide) {
+            return;
+        }
+        if (event.getSource().getEntity() instanceof ServerPlayer player) {
+            Quests quests = MappetAttachments.getQuests(player);
+            boolean updated = false;
+            for (Quest quest : quests.quests.values()) {
+                for (AbstractObjective obj : quest.objectives) {
+                    if (obj instanceof KillObjective kill && kill.recordKill(event.getEntity())) {
+                        updated = true;
+                        player.displayClientMessage(Component.literal(kill.stringify(player)), true);
+                    }
+                }
+            }
+            if (updated) {
+                this.checkInstantQuests(player, quests);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (player.tickCount % 20 == 0) {
+            Quests quests = MappetAttachments.getQuests(player);
+            if (!quests.quests.isEmpty()) {
+                this.checkInstantQuests(player, quests);
+            }
+        }
+    }
+
+    private void checkInstantQuests(ServerPlayer player, Quests quests) {
+        List<String> toComplete = new ArrayList<>();
+        for (Quest quest : quests.quests.values()) {
+            if (quest.instant && quest.isComplete(player)) {
+                toComplete.add(quest.getId());
+            }
+        }
+        for (String id : toComplete) {
+            if (quests.complete(id, player)) {
+                player.sendSystemMessage(Component.literal("Quest completed: " + id));
+            }
+        }
+    }
+}

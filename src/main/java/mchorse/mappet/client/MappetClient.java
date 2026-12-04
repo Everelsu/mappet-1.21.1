@@ -17,8 +17,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Client-side registrations for Mappet (NPC renderer + Dashboard keybind).
+ * Client-side registrations for Mappet (NPC renderer + Dashboard & Quests keybinds).
  */
+@EventBusSubscriber(modid = Mappet.MOD_ID, value = Dist.CLIENT)
 public class MappetClient {
     public static final KeyMapping OPEN_DASHBOARD = new KeyMapping(
             "key.mappet.dashboard",
@@ -27,28 +28,34 @@ public class MappetClient {
             "key.mappet.category"
     );
 
-    @EventBusSubscriber(modid = Mappet.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-    public static class ModBusEvents {
-        @SubscribeEvent
-        public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-            event.registerEntityRenderer(MappetRegistries.NPC_ENTITY.get(), NpcEntityRenderer::new);
-        }
+    public static final KeyMapping OPEN_QUESTS = new KeyMapping(
+            "key.mappet.quests",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_J,
+            "key.mappet.category"
+    );
 
-        @SubscribeEvent
-        public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
-            event.register(OPEN_DASHBOARD);
-        }
+    @SubscribeEvent
+    public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(MappetRegistries.NPC_ENTITY.get(), NpcEntityRenderer::new);
     }
 
-    @EventBusSubscriber(modid = Mappet.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
-    public static class GameBusEvents {
-        @SubscribeEvent
-        public static void onClientTick(ClientTickEvent.Post event) {
-            while (OPEN_DASHBOARD.consumeClick()) {
-                if (Minecraft.getInstance().player != null) {
-                    PacketDistributor.sendToServer(new MappetNetwork.RequestDashboardPayload());
-                }
-            }
+    @SubscribeEvent
+    public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
+        event.register(OPEN_DASHBOARD);
+        event.register(OPEN_QUESTS);
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
+        if (Minecraft.getInstance().player == null) {
+            return;
+        }
+        while (OPEN_DASHBOARD.consumeClick()) {
+            PacketDistributor.sendToServer(new MappetNetwork.RequestDashboardPayload());
+        }
+        while (OPEN_QUESTS.consumeClick()) {
+            PacketDistributor.sendToServer(new MappetNetwork.RequestQuestsPayload());
         }
     }
 }

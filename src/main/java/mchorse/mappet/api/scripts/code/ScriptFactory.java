@@ -2,6 +2,7 @@ package mchorse.mappet.api.scripts.code;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.states.States;
+import mchorse.mappet.api.ui.UI;
 import mchorse.mappet.utils.NBTToJsonLike;
 import net.minecraft.nbt.CompoundTag;
 
@@ -11,6 +12,21 @@ import net.minecraft.nbt.CompoundTag;
 public class ScriptFactory {
     public ScriptVector createPos(double x, double y, double z) {
         return new ScriptVector(x, y, z);
+    }
+
+    public UI createUI(String handlerScript, String handlerFunction) {
+        UI ui = new UI();
+        ui.handlerScript = handlerScript == null ? "" : handlerScript;
+        ui.handlerFunction = handlerFunction == null ? "handler" : handlerFunction;
+        return ui;
+    }
+
+    public UI createUI(String handlerScript) {
+        return this.createUI(handlerScript, "handler");
+    }
+
+    public UI createUI() {
+        return new UI();
     }
 
     public CompoundTag createCompound() {

@@ -2,6 +2,8 @@ package mchorse.mappet.entities;
 
 import mchorse.mappet.api.npcs.NpcState;
 import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.entities.ai.NpcPatrolGoal;
+import mchorse.mappet.entities.ai.NpcReturnToPostGoal;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -54,6 +56,8 @@ public class EntityNpc extends PathfinderMob {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(3, new NpcPatrolGoal(this));
+        this.goalSelector.addGoal(4, new NpcReturnToPostGoal(this));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
     }

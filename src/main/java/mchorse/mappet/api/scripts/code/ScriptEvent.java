@@ -51,6 +51,13 @@ public class ScriptEvent {
         return sp != null ? new ScriptPlayer(sp) : null;
     }
 
+    public ScriptNpc getNpc() {
+        if (this.context.getNpc() instanceof mchorse.mappet.entities.EntityNpc npc) {
+            return new ScriptNpc(npc);
+        }
+        return null;
+    }
+
     public MinecraftServer getServer() {
         return this.context.server;
     }

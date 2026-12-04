@@ -1,12 +1,19 @@
 package mchorse.mappet;
 
 import com.mojang.logging.LogUtils;
+import mchorse.mappet.api.crafting.CraftingManager;
+import mchorse.mappet.api.dialogues.DialogueManager;
+import mchorse.mappet.api.events.EventManager;
 import mchorse.mappet.api.expressions.ExpressionManager;
+import mchorse.mappet.api.factions.FactionManager;
 import mchorse.mappet.api.npcs.NpcManager;
+import mchorse.mappet.api.quests.QuestManager;
 import mchorse.mappet.api.scripts.ScriptManager;
 import mchorse.mappet.api.states.States;
+import mchorse.mappet.api.ui.UIManager;
 import mchorse.mappet.capabilities.MappetAttachments;
 import mchorse.mappet.commands.MappetCommands;
+import mchorse.mappet.events.MappetEventHandler;
 import mchorse.mappet.network.MappetNetwork;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.storage.LevelResource;
@@ -36,6 +43,12 @@ public class Mappet {
     public static ExpressionManager expressions;
     public static ScriptManager scripts;
     public static NpcManager npcs;
+    public static FactionManager factions;
+    public static QuestManager quests;
+    public static DialogueManager dialogues;
+    public static CraftingManager crafting;
+    public static EventManager events;
+    public static UIManager uis;
 
     public Mappet(IEventBus modEventBus, ModContainer modContainer) {
         LOGGER.info("Initializing Mappet for NeoForge 1.21.1");
@@ -49,6 +62,7 @@ public class Mappet {
         NeoForge.EVENT_BUS.addListener(this::onServerStopping);
         NeoForge.EVENT_BUS.addListener(this::onServerTick);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+        NeoForge.EVENT_BUS.register(new MappetEventHandler());
     }
 
     private void onServerAboutToStart(ServerAboutToStartEvent event) {
@@ -62,6 +76,12 @@ public class Mappet {
         expressions = new ExpressionManager();
         scripts = new ScriptManager(new File(mappetDir, "scripts"));
         npcs = new NpcManager(new File(mappetDir, "npcs"));
+        factions = new FactionManager(new File(mappetDir, "factions"));
+        quests = new QuestManager(new File(mappetDir, "quests"));
+        dialogues = new DialogueManager(new File(mappetDir, "dialogues"));
+        crafting = new CraftingManager(new File(mappetDir, "crafting"));
+        events = new EventManager(new File(mappetDir, "events"));
+        uis = new UIManager();
 
         LOGGER.info("Loaded Mappet world data from {}", mappetDir.getAbsolutePath());
     }
@@ -78,6 +98,12 @@ public class Mappet {
         expressions = null;
         scripts = null;
         npcs = null;
+        factions = null;
+        quests = null;
+        dialogues = null;
+        crafting = null;
+        events = null;
+        uis = null;
     }
 
     private void onServerTick(ServerTickEvent.Post event) {

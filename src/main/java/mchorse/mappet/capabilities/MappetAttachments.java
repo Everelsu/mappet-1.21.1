@@ -1,6 +1,7 @@
 package mchorse.mappet.capabilities;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.api.quests.Quests;
 import mchorse.mappet.api.states.States;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -14,7 +15,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import java.util.function.Supplier;
 
 /**
- * NeoForge 1.21.1 Data Attachments replacing 1.12.2 Forge Capabilities for entity/player states.
+ * NeoForge 1.21.1 Data Attachments replacing 1.12.2 Forge Capabilities for States and Quests.
  */
 public class MappetAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
@@ -40,7 +41,31 @@ public class MappetAttachments {
                     .build()
     );
 
+    public static final Supplier<AttachmentType<Quests>> QUESTS = ATTACHMENTS.register(
+            "quests",
+            () -> AttachmentType.builder(() -> new Quests())
+                    .serialize(new IAttachmentSerializer<CompoundTag, Quests>() {
+                        @Override
+                        public Quests read(IAttachmentHolder holder, CompoundTag tag, HolderLookup.Provider provider) {
+                            Quests quests = new Quests();
+                            quests.deserializeNBT(tag);
+                            return quests;
+                        }
+
+                        @Override
+                        public CompoundTag write(Quests attachment, HolderLookup.Provider provider) {
+                            return attachment.serializeNBT();
+                        }
+                    })
+                    .copyOnDeath()
+                    .build()
+    );
+
     public static States getStates(Entity entity) {
         return entity.getData(STATES.get());
+    }
+
+    public static Quests getQuests(Entity entity) {
+        return entity.getData(QUESTS.get());
     }
 }

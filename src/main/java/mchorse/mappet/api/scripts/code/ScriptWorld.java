@@ -1,7 +1,10 @@
 package mchorse.mappet.api.scripts.code;
 
 import mchorse.mappet.Mappet;
+import mchorse.mappet.MappetRegistries;
+import mchorse.mappet.api.npcs.Npc;
 import mchorse.mappet.api.states.States;
+import mchorse.mappet.entities.EntityNpc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -90,6 +93,22 @@ public class ScriptWorld {
         return result;
     }
 
+    public ScriptNpc spawnNpc(String id, String stateName, double x, double y, double z) {
+        EntityNpc npc = MappetRegistries.NPC_ENTITY.get().create(this.level);
+        if (npc == null) return null;
+        Npc preset = Mappet.npcs != null ? Mappet.npcs.load(id) : null;
+        if (preset != null) {
+            npc.setState(preset.getState(stateName == null || stateName.isBlank() ? "default" : stateName));
+        } else {
+            npc.getState().id = id;
+            npc.getState().name = id;
+            npc.setState(npc.getState());
+        }
+        npc.moveTo(x, y, z, 0.0F, 0.0F);
+        this.level.addFreshEntity(npc);
+        return new ScriptNpc(npc);
+    }
+
     public States getStates() {
         return Mappet.states;
     }
@@ -100,6 +119,9 @@ public class ScriptWorld {
         }
         if (entity instanceof ServerPlayer sp) {
             return new ScriptPlayer(sp);
+        }
+        if (entity instanceof EntityNpc npc) {
+            return new ScriptNpc(npc);
         }
         return new ScriptEntity(entity);
     }

@@ -1,5 +1,13 @@
 package mchorse.mappet.api.scripts.code;
 
+import mchorse.mappet.Mappet;
+import mchorse.mappet.api.factions.Faction;
+import mchorse.mappet.api.quests.Quest;
+import mchorse.mappet.api.quests.Quests;
+import mchorse.mappet.api.ui.UI;
+import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.capabilities.MappetAttachments;
+import mchorse.mappet.network.MappetNetwork;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -7,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Script wrapper around a Minecraft 1.21.1 ServerPlayer.
@@ -71,5 +80,62 @@ public class ScriptPlayer extends ScriptEntity {
 
     public void setHunger(int foodLevel) {
         this.player.getFoodData().setFoodLevel(foodLevel);
+    }
+
+    /* Quests */
+
+    public Quests getQuests() {
+        return MappetAttachments.getQuests(this.player);
+    }
+
+    public boolean addQuest(String questId) {
+        if (Mappet.quests == null) return false;
+        Quest quest = Mappet.quests.load(questId);
+        return quest != null && this.getQuests().add(quest, this.player);
+    }
+
+    public boolean completeQuest(String questId) {
+        return this.getQuests().complete(questId, this.player);
+    }
+
+    public boolean declineQuest(String questId) {
+        return this.getQuests().decline(questId, this.player);
+    }
+
+    /* Factions */
+
+    public int getFactionScore(String factionId) {
+        return MappetAttachments.getStates(this.player).getFactionScore(factionId);
+    }
+
+    public void setFactionScore(String factionId, int score) {
+        MappetAttachments.getStates(this.player).setFactionScore(factionId, score);
+    }
+
+    public void addFactionScore(String factionId, int delta) {
+        Faction faction = Mappet.factions != null ? Mappet.factions.load(factionId) : null;
+        int def = faction != null ? faction.score : 0;
+        MappetAttachments.getStates(this.player).addFactionScore(factionId, delta, def);
+    }
+
+    /* Dialogues & Custom UI */
+
+    public boolean openDialogue(String dialogueId) {
+        return Mappet.dialogues != null && Mappet.dialogues.open(this.player, dialogueId, new DataContext(this.player));
+    }
+
+    public void openUI(UI ui) {
+        if (ui == null) return;
+        if (Mappet.uis != null) {
+            Mappet.uis.track(this.player, ui);
+        }
+        PacketDistributor.sendToPlayer(this.player, new MappetNetwork.OpenScriptUIPayload(ui.serializeNBT()));
+    }
+
+    public void closeUI() {
+        if (Mappet.uis != null) {
+            Mappet.uis.close(this.player);
+        }
+        PacketDistributor.sendToPlayer(this.player, new MappetNetwork.CloseScreenPayload());
     }
 }

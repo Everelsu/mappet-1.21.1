@@ -2,6 +2,8 @@ package mchorse.mappet.api.conditions;
 
 import mchorse.mappet.api.conditions.blocks.AbstractConditionBlock;
 import mchorse.mappet.api.conditions.blocks.ExpressionConditionBlock;
+import mchorse.mappet.api.conditions.blocks.FactionConditionBlock;
+import mchorse.mappet.api.conditions.blocks.QuestConditionBlock;
 import mchorse.mappet.api.conditions.blocks.StateConditionBlock;
 import mchorse.mappet.api.conditions.blocks.WorldTimeConditionBlock;
 import mchorse.mappet.api.utils.DataContext;
@@ -22,7 +24,9 @@ public class Condition implements ICompoundSerializable {
     public static final MapFactory<AbstractConditionBlock> FACTORY = new MapFactory<AbstractConditionBlock>()
             .register("state", StateConditionBlock.class, StateConditionBlock::new, Colors.STATE)
             .register("expression", ExpressionConditionBlock.class, ExpressionConditionBlock::new, Colors.CONDITION)
-            .register("world_time", WorldTimeConditionBlock.class, WorldTimeConditionBlock::new, Colors.ACTIVE);
+            .register("world_time", WorldTimeConditionBlock.class, WorldTimeConditionBlock::new, Colors.ACTIVE)
+            .register("quest", QuestConditionBlock.class, QuestConditionBlock::new, Colors.QUEST)
+            .register("faction", FactionConditionBlock.class, FactionConditionBlock::new, Colors.FACTION);
 
     public final List<AbstractConditionBlock> blocks = new ArrayList<>();
 

@@ -2,20 +2,26 @@ package mchorse.mappet.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import mchorse.mappet.Mappet;
 import mchorse.mappet.MappetRegistries;
+import mchorse.mappet.api.factions.Faction;
 import mchorse.mappet.api.npcs.Npc;
+import mchorse.mappet.api.quests.Quest;
 import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.capabilities.MappetAttachments;
 import mchorse.mappet.entities.EntityNpc;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Brigadier command tree for `/mp` in Minecraft 1.21.1.
+ * Full Brigadier command tree for `/mp` in Minecraft 1.21.1.
  */
 public class MappetCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -96,6 +102,82 @@ public class MappetCommands {
                                                 .executes(ctx -> summonNpc(ctx.getSource(),
                                                         StringArgumentType.getString(ctx, "id"),
                                                         StringArgumentType.getString(ctx, "state")))))))
+                .then(Commands.literal("quest")
+                        .then(Commands.literal("accept")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("id", StringArgumentType.string())
+                                                .executes(ctx -> {
+                                                    ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
+                                                    String id = StringArgumentType.getString(ctx, "id");
+                                                    Quest q = Mappet.quests != null ? Mappet.quests.load(id) : null;
+                                                    boolean ok = q != null && MappetAttachments.getQuests(player).add(q, player);
+                                                    ctx.getSource().sendSuccess(() -> Component.literal(ok ? "Accepted quest: " + id : "Failed to accept quest: " + id), false);
+                                                    return ok ? 1 : 0;
+                                                }))))
+                        .then(Commands.literal("complete")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("id", StringArgumentType.string())
+                                                .executes(ctx -> {
+                                                    ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
+                                                    String id = StringArgumentType.getString(ctx, "id");
+                                                    boolean ok = MappetAttachments.getQuests(player).complete(id, player);
+                                                    ctx.getSource().sendSuccess(() -> Component.literal(ok ? "Completed quest: " + id : "Quest not completable: " + id), false);
+                                                    return ok ? 1 : 0;
+                                                }))))
+                        .then(Commands.literal("decline")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("id", StringArgumentType.string())
+                                                .executes(ctx -> {
+                                                    ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
+                                                    String id = StringArgumentType.getString(ctx, "id");
+                                                    boolean ok = MappetAttachments.getQuests(player).decline(id, player);
+                                                    ctx.getSource().sendSuccess(() -> Component.literal(ok ? "Declined quest: " + id : "Quest not active: " + id), false);
+                                                    return ok ? 1 : 0;
+                                                })))))
+                .then(Commands.literal("dialogue")
+                        .then(Commands.literal("open")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("id", StringArgumentType.string())
+                                                .executes(ctx -> {
+                                                    ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
+                                                    String id = StringArgumentType.getString(ctx, "id");
+                                                    boolean ok = Mappet.dialogues != null && Mappet.dialogues.open(player, id, new DataContext(player));
+                                                    return ok ? 1 : 0;
+                                                })))))
+                .then(Commands.literal("faction")
+                        .then(Commands.literal("set")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("id", StringArgumentType.word())
+                                                .then(Commands.argument("score", IntegerArgumentType.integer())
+                                                        .executes(ctx -> {
+                                                            ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
+                                                            String id = StringArgumentType.getString(ctx, "id");
+                                                            int score = IntegerArgumentType.getInteger(ctx, "score");
+                                                            MappetAttachments.getStates(player).setFactionScore(id, score);
+                                                            ctx.getSource().sendSuccess(() -> Component.literal("Set faction '" + id + "' = " + score), false);
+                                                            return 1;
+                                                        })))))
+                        .then(Commands.literal("add")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("id", StringArgumentType.word())
+                                                .then(Commands.argument("delta", IntegerArgumentType.integer())
+                                                        .executes(ctx -> {
+                                                            ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
+                                                            String id = StringArgumentType.getString(ctx, "id");
+                                                            int delta = IntegerArgumentType.getInteger(ctx, "delta");
+                                                            Faction f = Mappet.factions != null ? Mappet.factions.load(id) : null;
+                                                            MappetAttachments.getStates(player).addFactionScore(id, delta, f != null ? f.score : 0);
+                                                            ctx.getSource().sendSuccess(() -> Component.literal("Faction '" + id + "' is now " + MappetAttachments.getStates(player).getFactionScore(id)), false);
+                                                            return 1;
+                                                        }))))))
+                .then(Commands.literal("event")
+                        .then(Commands.literal("trigger")
+                                .then(Commands.argument("id", StringArgumentType.string())
+                                        .executes(ctx -> {
+                                            String id = StringArgumentType.getString(ctx, "id");
+                                            boolean ok = Mappet.events != null && Mappet.events.execute(id, createContext(ctx.getSource()));
+                                            return ok ? 1 : 0;
+                                        }))))
         );
     }
 
