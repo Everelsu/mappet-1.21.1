@@ -56,14 +56,14 @@ neoForge {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 dependencies {
-    // OpenJDK Nashorn Core for Java 21 JS scripting compatibility
-    implementation "org.openjdk.nashorn:nashorn-core:${nashorn_version}"
-    jarJar "org.openjdk.nashorn:nashorn-core:${nashorn_version}"
-    additionalRuntimeClasspath "org.openjdk.nashorn:nashorn-core:${nashorn_version}"
+    // NeoForge 1.21.1 already ships org.openjdk.nashorn on MC-BOOTSTRAP (for neoforge.coremods).
+    // Do NOT jarJar it, otherwise JPMS crashes with duplicate module org.openjdk.nashorn.
+    compileOnly "org.openjdk.nashorn:nashorn-core:${nashorn_version}"
 
     // Optional GeckoLib integration for animated custom NPC/HUD morphs
     compileOnly "software.bernie.geckolib:geckolib-neoforge-${mc_version}:${geckolib_version}"
 
+    testImplementation "org.openjdk.nashorn:nashorn-core:${nashorn_version}"
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
