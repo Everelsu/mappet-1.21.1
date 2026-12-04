@@ -138,4 +138,24 @@ public class ScriptPlayer extends ScriptEntity {
         }
         PacketDistributor.sendToPlayer(this.player, new MappetNetwork.CloseScreenPayload());
     }
+
+    public boolean openCrafting(String tableId) {
+        if (Mappet.crafting == null) return false;
+        var table = Mappet.crafting.load(tableId);
+        if (table == null) return false;
+        PacketDistributor.sendToPlayer(this.player, new MappetNetwork.OpenCraftingPayload(tableId, table.serializeNBT()));
+        return true;
+    }
+
+    public void showHud(String id, String text, int x, int y, int color) {
+        this.showHud(id, text, x, y, color, 0x88000000);
+    }
+
+    public void showHud(String id, String text, int x, int y, int color, int background) {
+        PacketDistributor.sendToPlayer(this.player, new MappetNetwork.HudOverlayPayload(false, id, text, x, y, color, background));
+    }
+
+    public void closeHud(String id) {
+        PacketDistributor.sendToPlayer(this.player, new MappetNetwork.HudOverlayPayload(true, id, "", 0, 0, 0, 0));
+    }
 }

@@ -6,6 +6,7 @@ import mchorse.mappet.api.dialogues.DialogueManager;
 import mchorse.mappet.api.events.EventManager;
 import mchorse.mappet.api.expressions.ExpressionManager;
 import mchorse.mappet.api.factions.FactionManager;
+import mchorse.mappet.api.misc.ServerSettings;
 import mchorse.mappet.api.npcs.NpcManager;
 import mchorse.mappet.api.quests.QuestManager;
 import mchorse.mappet.api.scripts.ScriptManager;
@@ -49,6 +50,7 @@ public class Mappet {
     public static CraftingManager crafting;
     public static EventManager events;
     public static UIManager uis;
+    public static ServerSettings settings;
 
     public Mappet(IEventBus modEventBus, ModContainer modContainer) {
         LOGGER.info("Initializing Mappet for NeoForge 1.21.1");
@@ -82,6 +84,8 @@ public class Mappet {
         crafting = new CraftingManager(new File(mappetDir, "crafting"));
         events = new EventManager(new File(mappetDir, "events"));
         uis = new UIManager();
+        settings = new ServerSettings(new File(mappetDir, "settings.json"));
+        settings.load();
 
         LOGGER.info("Loaded Mappet world data from {}", mappetDir.getAbsolutePath());
     }
@@ -89,6 +93,9 @@ public class Mappet {
     private void onServerStopping(ServerStoppingEvent event) {
         if (states != null) {
             states.save();
+        }
+        if (settings != null) {
+            settings.save();
         }
         if (scripts != null) {
             scripts.clearScheduled();

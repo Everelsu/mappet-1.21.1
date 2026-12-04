@@ -178,6 +178,19 @@ public class MappetCommands {
                                             boolean ok = Mappet.events != null && Mappet.events.execute(id, createContext(ctx.getSource()));
                                             return ok ? 1 : 0;
                                         }))))
+                .then(Commands.literal("crafting")
+                        .then(Commands.literal("open")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("id", StringArgumentType.string())
+                                                .executes(ctx -> {
+                                                    ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
+                                                    String id = StringArgumentType.getString(ctx, "id");
+                                                    var table = Mappet.crafting != null ? Mappet.crafting.load(id) : null;
+                                                    if (table == null) return 0;
+                                                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
+                                                            player, new mchorse.mappet.network.MappetNetwork.OpenCraftingPayload(id, table.serializeNBT()));
+                                                    return 1;
+                                                })))))
         );
     }
 
