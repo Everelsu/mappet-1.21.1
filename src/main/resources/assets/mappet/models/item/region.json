@@ -1,6 +1,6 @@
 {
     "parent": "block/cube_all",
     "textures": {
-        "all": "mappet:blocks/region"
+        "all": "mappet:block/region"
     }
 }

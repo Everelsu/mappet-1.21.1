@@ -1,7 +1,7 @@
 {
     "parent": "item/handheld",
     "textures": {
-        "layer0": "mappet:items/npc_tool_easter"
+        "layer0": "mappet:item/npc_tool_easter"
     },
     "display": {
         "thirdperson_righthand": {
