@@ -1,11 +1,23 @@
 package mchorse.mappet;
 
 import com.mojang.logging.LogUtils;
+import mchorse.mappet.api.expressions.ExpressionManager;
+import mchorse.mappet.api.scripts.ScriptManager;
+import mchorse.mappet.api.states.States;
+import mchorse.mappet.capabilities.MappetAttachments;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
+
+import java.io.File;
 
 /**
  * Mappet mod entrypoint for Minecraft 1.21.1 (NeoForge).
@@ -15,8 +27,53 @@ public class Mappet {
     public static final String MOD_ID = "mappet";
     public static final Logger LOGGER = LogUtils.getLogger();
 
+    /* World-scoped runtime managers */
+    public static States states;
+    public static ExpressionManager expressions;
+    public static ScriptManager scripts;
+
     public Mappet(IEventBus modEventBus, ModContainer modContainer) {
         LOGGER.info("Initializing Mappet for NeoForge 1.21.1");
+
+        modContainer.registerConfig(ModConfig.Type.COMMON, MappetConfig.SPEC);
+        MappetAttachments.ATTACHMENTS.register(modEventBus);
+
+        NeoForge.EVENT_BUS.addListener(this::onServerAboutToStart);
+        NeoForge.EVENT_BUS.addListener(this::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(this::onServerTick);
+    }
+
+    private void onServerAboutToStart(ServerAboutToStartEvent event) {
+        File worldDir = event.getServer().getWorldPath(LevelResource.ROOT).toFile();
+        File mappetDir = new File(worldDir, MOD_ID);
+        mappetDir.mkdirs();
+
+        states = new States(new File(mappetDir, "states.json"));
+        states.load();
+
+        expressions = new ExpressionManager();
+        scripts = new ScriptManager(new File(mappetDir, "scripts"));
+
+        LOGGER.info("Loaded Mappet world data from {}", mappetDir.getAbsolutePath());
+    }
+
+    private void onServerStopping(ServerStoppingEvent event) {
+        if (states != null) {
+            states.save();
+        }
+        if (scripts != null) {
+            scripts.clearScheduled();
+        }
+
+        states = null;
+        expressions = null;
+        scripts = null;
+    }
+
+    private void onServerTick(ServerTickEvent.Post event) {
+        if (scripts != null) {
+            scripts.tick();
+        }
     }
 
     public static ResourceLocation id(String path) {

@@ -1,0 +1,41 @@
+package mchorse.mappet.api.scripts.code;
+
+import mchorse.mappet.Mappet;
+import mchorse.mappet.api.states.States;
+import mchorse.mappet.utils.NBTToJsonLike;
+import net.minecraft.nbt.CompoundTag;
+
+/**
+ * Global `mappet` factory object exposed to JavaScript scripts.
+ */
+public class ScriptFactory {
+    public ScriptVector createPos(double x, double y, double z) {
+        return new ScriptVector(x, y, z);
+    }
+
+    public CompoundTag createCompound() {
+        return new CompoundTag();
+    }
+
+    public CompoundTag createCompound(String snbt) {
+        try {
+            return NBTToJsonLike.parse(snbt);
+        } catch (Exception e) {
+            return new CompoundTag();
+        }
+    }
+
+    public States getStates() {
+        return Mappet.states;
+    }
+
+    public String style(String... codes) {
+        StringBuilder sb = new StringBuilder();
+        for (String code : codes) {
+            if (code != null && !code.isEmpty()) {
+                sb.append('\u00A7').append(code);
+            }
+        }
+        return sb.toString();
+    }
+}
