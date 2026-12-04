@@ -1,7 +1,5 @@
 {
-    "variants": {
-        "normal": {
-            "model": "mappet:region"
-        }
-    }
+  "variants": {
+    "": { "model": "mappet:block/region" }
+  }
 }

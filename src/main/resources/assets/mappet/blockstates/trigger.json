@@ -1,10 +1,5 @@
 {
-    "variants": {
-        "collidable=false": {
-            "model": "mappet:trigger"
-        },
-        "collidable=true": {
-            "model": "mappet:trigger"
-        }
-    }
+  "variants": {
+    "": { "model": "mappet:block/trigger" }
+  }
 }

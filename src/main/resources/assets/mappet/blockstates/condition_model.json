@@ -1,7 +1,5 @@
 {
-    "variants": {
-        "normal": {
-            "model": "mappet:condition_model"
-        }
-    }
+  "variants": {
+    "": { "model": "mappet:block/condition_model" }
+  }
 }
