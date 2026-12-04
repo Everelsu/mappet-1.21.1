@@ -7,6 +7,7 @@ import mchorse.mappet.api.scripts.ScriptManager;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.capabilities.MappetAttachments;
 import mchorse.mappet.commands.MappetCommands;
+import mchorse.mappet.network.MappetNetwork;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.IEventBus;
@@ -42,6 +43,7 @@ public class Mappet {
         modContainer.registerConfig(ModConfig.Type.COMMON, MappetConfig.SPEC);
         MappetAttachments.ATTACHMENTS.register(modEventBus);
         MappetRegistries.register(modEventBus);
+        MappetNetwork.register(modEventBus);
 
         NeoForge.EVENT_BUS.addListener(this::onServerAboutToStart);
         NeoForge.EVENT_BUS.addListener(this::onServerStopping);
