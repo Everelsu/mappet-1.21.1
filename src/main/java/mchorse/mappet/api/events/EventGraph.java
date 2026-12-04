@@ -29,42 +29,45 @@ public class EventGraph extends AbstractData {
         if (start == null) {
             return;
         }
-        int maxSteps = MappetConfig.EVENT_MAX_EXECUTIONS.get();
-        int[] steps = {0};
-        this.runNode(start, context, steps, maxSteps);
-    }
+        int maxSteps = MappetConfig.getEventMaxExecutions();
+        int steps = 0;
+        java.util.ArrayDeque<EventNode> stack = new java.util.ArrayDeque<>();
+        stack.push(start);
 
-    private void runNode(EventNode node, DataContext context, int[] steps, int maxSteps) {
-        if (node == null || steps[0] >= maxSteps || context.isCanceled()) {
-            return;
-        }
-        steps[0]++;
+        while (!stack.isEmpty() && steps < maxSteps && !context.isCanceled()) {
+            EventNode node = stack.pop();
+            if (node == null) continue;
+            steps++;
 
-        switch (node.type) {
-            case COMMAND -> {
-                if (!node.command.isBlank()) {
-                    context.execute(node.command);
+            switch (node.type) {
+                case COMMAND -> {
+                    if (!node.command.isBlank()) {
+                        context.execute(node.command);
+                    }
+                    for (int i = node.children.size() - 1; i >= 0; i--) {
+                        EventNode child = this.nodes.get(node.children.get(i));
+                        if (child != null) stack.push(child);
+                    }
                 }
-                for (String childId : node.children) {
-                    this.runNode(this.nodes.get(childId), context, steps, maxSteps);
+                case TRIGGER -> {
+                    if (!node.trigger.isEmpty()) {
+                        node.trigger.trigger(context);
+                    }
+                    for (int i = node.children.size() - 1; i >= 0; i--) {
+                        EventNode child = this.nodes.get(node.children.get(i));
+                        if (child != null) stack.push(child);
+                    }
                 }
+                case CONDITION -> {
+                    boolean passed = node.condition.check(context);
+                    int branch = passed ? 0 : 1;
+                    if (branch < node.children.size()) {
+                        EventNode child = this.nodes.get(node.children.get(branch));
+                        if (child != null) stack.push(child);
+                    }
+                }
+                case CANCEL -> context.cancel();
             }
-            case TRIGGER -> {
-                if (!node.trigger.isEmpty()) {
-                    node.trigger.trigger(context);
-                }
-                for (String childId : node.children) {
-                    this.runNode(this.nodes.get(childId), context, steps, maxSteps);
-                }
-            }
-            case CONDITION -> {
-                boolean passed = node.condition.check(context);
-                int branch = passed ? 0 : 1;
-                if (branch < node.children.size()) {
-                    this.runNode(this.nodes.get(node.children.get(branch)), context, steps, maxSteps);
-                }
-            }
-            case CANCEL -> context.cancel();
         }
     }
 

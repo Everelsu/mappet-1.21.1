@@ -70,7 +70,7 @@ public class MappetCommands {
                                     ctx.getSource().sendSuccess(() -> Component.literal("Cleared all global Mappet states"), false);
                                     return 1;
                                 })
-                                .then(Commands.argument("key", StringArgumentType.word())
+                                .then(Commands.argument("key", StringArgumentType.greedyString())
                                         .executes(ctx -> {
                                             String key = StringArgumentType.getString(ctx, "key");
                                             boolean removed = Mappet.states.resetMasked(key);

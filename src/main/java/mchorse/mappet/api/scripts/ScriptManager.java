@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
  * Supports `import "local_file.js"` directives, scheduled script tasks, and REPL evaluation.
  */
 public class ScriptManager extends FolderManager<Script> {
-    private static final Pattern IMPORT_PATTERN = Pattern.compile("^\\s*import\\s+[\"']([^\"']+)[\"']\\s*;?\\s*$", Pattern.MULTILINE);
+    private static final Pattern IMPORT_PATTERN = Pattern.compile("(?m)^\\s*import\\s+[\"']([^\"']+)[\"']\\s*;?");
 
     private final NashornScriptEngineFactory engineFactory = new NashornScriptEngineFactory();
     private final ScriptFactory scriptFactory = new ScriptFactory();

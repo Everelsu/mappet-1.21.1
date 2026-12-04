@@ -52,4 +52,12 @@ public class MappetConfig {
             return true;
         }
     }
+
+    public static int getEventMaxExecutions() {
+        try {
+            return EVENT_MAX_EXECUTIONS.get();
+        } catch (IllegalStateException e) {
+            return 10000;
+        }
+    }
 }

@@ -133,7 +133,7 @@ public class States implements ICompoundSerializable {
         }
 
         if (id.contains("*")) {
-            String regex = "^" + Pattern.quote(id).replace("\\*", "\\E.*\\Q") + "$";
+            String regex = "^" + Pattern.quote(id).replace("*", "\\E.*\\Q") + "$";
             Pattern pattern = Pattern.compile(regex);
             int size = this.values.size();
             this.values.keySet().removeIf(key -> pattern.matcher(key).matches());
