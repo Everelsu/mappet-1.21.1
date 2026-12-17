@@ -41,6 +41,11 @@ public abstract class BaseManager<T extends AbstractData> extends FolderManager<
         }
     }
 
+    public CompoundTag loadDocument(String id) throws Exception {
+        CompoundTag tag = this.getCached(id);
+        return tag == null ? null : tag.copy();
+    }
+
     protected CompoundTag getCached(String id) throws Exception {
         File file = this.getFile(id);
         if (file == null || !file.exists()) {

@@ -1,8 +1,12 @@
 package mchorse.mappet.api.conditions;
 
 import mchorse.mappet.api.conditions.blocks.AbstractConditionBlock;
+import mchorse.mappet.api.conditions.blocks.DialogueConditionBlock;
+import mchorse.mappet.api.conditions.blocks.EntityConditionBlock;
 import mchorse.mappet.api.conditions.blocks.ExpressionConditionBlock;
 import mchorse.mappet.api.conditions.blocks.FactionConditionBlock;
+import mchorse.mappet.api.conditions.blocks.ItemConditionBlock;
+import mchorse.mappet.api.conditions.blocks.MorphConditionBlock;
 import mchorse.mappet.api.conditions.blocks.QuestConditionBlock;
 import mchorse.mappet.api.conditions.blocks.StateConditionBlock;
 import mchorse.mappet.api.conditions.blocks.WorldTimeConditionBlock;
@@ -26,7 +30,11 @@ public class Condition implements ICompoundSerializable {
             .register("expression", ExpressionConditionBlock.class, ExpressionConditionBlock::new, Colors.CONDITION)
             .register("world_time", WorldTimeConditionBlock.class, WorldTimeConditionBlock::new, Colors.ACTIVE)
             .register("quest", QuestConditionBlock.class, QuestConditionBlock::new, Colors.QUEST)
-            .register("faction", FactionConditionBlock.class, FactionConditionBlock::new, Colors.FACTION);
+            .register("faction", FactionConditionBlock.class, FactionConditionBlock::new, Colors.FACTION)
+            .register("item", ItemConditionBlock.class, ItemConditionBlock::new, Colors.ITEM)
+            .register("entity", EntityConditionBlock.class, EntityConditionBlock::new, Colors.ENTITY)
+            .register("dialogue", DialogueConditionBlock.class, DialogueConditionBlock::new, Colors.DIALOGUE)
+            .register("morph", MorphConditionBlock.class, MorphConditionBlock::new, Colors.MORPH);
 
     public final List<AbstractConditionBlock> blocks = new ArrayList<>();
 

@@ -3,33 +3,38 @@ package mchorse.mappet.client.gui;
 import mchorse.mappet.api.morphs.MorphData;
 import mchorse.mappet.api.npcs.NpcState;
 import mchorse.mappet.api.triggers.blocks.ScriptTriggerBlock;
+import mchorse.mappet.client.gui.framework.UIBaseScreen;
+import mchorse.mappet.client.gui.framework.UITheme;
+import mchorse.mappet.client.gui.framework.elements.UIButton;
+import mchorse.mappet.client.gui.framework.elements.UITextbox;
+import mchorse.mappet.client.gui.framework.elements.UIToggle;
+import mchorse.mappet.client.gui.framework.elements.UITrackpad;
 import mchorse.mappet.network.MappetNetwork;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * In-game visual editor for an EntityNpc (opened by right-clicking an NPC with NpcTool).
+ * BBS-styled in-game visual editor for EntityNpc with draggable UITrackpads and UIToggles.
  */
-public class NpcEditorScreen extends Screen {
+public class NpcEditorScreen extends UIBaseScreen {
     private final int entityId;
     private final NpcState state = new NpcState();
 
-    private EditBox nameBox;
-    private EditBox factionBox;
-    private EditBox healthBox;
-    private EditBox speedBox;
-    private EditBox morphTargetBox;
-    private EditBox scaleBox;
-    private EditBox interactScriptBox;
+    private UITextbox nameBox;
+    private UITextbox factionBox;
+    private UITrackpad healthTrackpad;
+    private UITrackpad speedTrackpad;
+    private UITrackpad scaleTrackpad;
+    private UITextbox morphTargetBox;
+    private UITextbox interactScriptBox;
+    private String interactScript = "";
+    private UIToggle invulnerableToggle;
+    private UIToggle immovableToggle;
+    private UIToggle lookAtPlayerToggle;
 
     private MorphData.MorphType morphType;
-    private boolean invulnerable;
-    private boolean immovable;
 
     public NpcEditorScreen(int entityId, CompoundTag stateTag) {
         super(Component.literal("Mappet NPC Editor"));
@@ -38,93 +43,104 @@ public class NpcEditorScreen extends Screen {
             this.state.deserializeNBT(stateTag);
         }
         this.morphType = this.state.morph.type;
-        this.invulnerable = this.state.invulnerable;
-        this.immovable = this.state.immovable;
+        if (!this.state.triggerInteract.blocks.isEmpty() && this.state.triggerInteract.blocks.getFirst() instanceof ScriptTriggerBlock block) {
+            this.interactScript = block.script;
+        }
     }
 
     @Override
-    protected void init() {
-        this.clearWidgets();
-        int left = Math.max(20, (this.width - 340) / 2);
+    protected void buildUI() {
+        int panelW = 360;
+        int left = Math.max(16, (this.width - panelW) / 2);
         int fieldX = left + 120;
-        int w = 220;
-        int y = 40;
+        int fieldW = panelW - 130;
+        int y = 44;
 
-        this.nameBox = this.addField(fieldX, y, w, this.state.name);
+        this.nameBox = new UITextbox(this.state.name, v -> this.state.name = v).placeholder("NPC Name");
+        this.nameBox.bounds(fieldX, y, fieldW, 18);
+        this.root.add(this.nameBox);
         y += 24;
-        this.factionBox = this.addField(fieldX, y, w, this.state.faction);
+
+        this.factionBox = new UITextbox(this.state.faction, v -> this.state.faction = v).placeholder("faction_id");
+        this.factionBox.bounds(fieldX, y, fieldW, 18);
+        this.root.add(this.factionBox);
         y += 24;
-        this.healthBox = this.addField(fieldX, y, 95, String.valueOf(this.state.maxHealth));
-        this.speedBox = this.addField(fieldX + 125, y, 95, String.valueOf(this.state.speed));
+
+        this.healthTrackpad = new UITrackpad(this.state.maxHealth, v -> {
+            this.state.maxHealth = v.floatValue();
+            this.state.health = this.state.maxHealth;
+        }).limit(1, 10000).increment(1).integer(true);
+        this.healthTrackpad.bounds(fieldX, y, 108, 18).tooltip("Drag horizontally to adjust Max HP");
+        this.root.add(this.healthTrackpad);
+
+        this.speedTrackpad = new UITrackpad(this.state.speed, v -> this.state.speed = v.floatValue())
+                .limit(0.0, 5.0).increment(0.05);
+        this.speedTrackpad.bounds(fieldX + 118, y, fieldW - 118, 18).tooltip("Drag horizontally to adjust Speed");
+        this.root.add(this.speedTrackpad);
         y += 26;
 
-        this.addRenderableWidget(Button.builder(Component.literal("Morph: " + this.morphType.name()), b -> {
+        UIButton pick = new UIButton("…", b -> this.minecraft.setScreen(new EntityPickerScreen(this,
+                this.state.morph.entityId, false, false, value -> {
+                    if (!value.equals(this.state.morph.entityId)) this.state.morph.entityNbt = new CompoundTag();
+                    this.setMorphTarget(value);
+                })));
+        pick.enabled = this.morphType == MorphData.MorphType.ENTITY;
+        pick.tooltip(Component.translatable("mappet.editor.entity").getString());
+        UIButton morphBtn = new UIButton("Morph: " + this.morphType.name(), b -> {
             MorphData.MorphType[] vals = MorphData.MorphType.values();
             this.morphType = vals[(this.morphType.ordinal() + 1) % vals.length];
-            b.setMessage(Component.literal("Morph: " + this.morphType.name()));
-        }).bounds(fieldX, y, 130, 20).build());
+            b.label = "Morph: " + this.morphType.name();
+            this.morphTargetBox.setText(this.morphTarget());
+            pick.enabled = this.morphType == MorphData.MorphType.ENTITY;
+        });
+        morphBtn.bounds(fieldX, y, 126, 18);
+        this.root.add(morphBtn);
 
-        this.scaleBox = this.addField(fieldX + 140, y, 80, String.valueOf(this.state.morph.scale));
+        this.scaleTrackpad = new UITrackpad(this.state.morph.scale, v -> this.state.morph.scale = v.floatValue())
+                .limit(0.1, 10.0).increment(0.05);
+        this.scaleTrackpad.bounds(fieldX + 134, y, fieldW - 134, 18).tooltip("Drag horizontally to adjust Scale");
+        this.root.add(this.scaleTrackpad);
         y += 24;
 
-        String morphTarget = this.morphType == MorphData.MorphType.ENTITY ? this.state.morph.entityId
-                : (this.morphType == MorphData.MorphType.GECKOLIB ? this.state.morph.geoModel : this.state.morph.skin);
-        this.morphTargetBox = this.addField(fieldX, y, w, morphTarget);
+        this.morphTargetBox = new UITextbox(this.morphTarget(), this::setMorphTarget).placeholder("minecraft:villager or skin path");
+        this.morphTargetBox.bounds(fieldX, y, fieldW - 24, 18);
+        this.root.add(this.morphTargetBox);
+        this.root.add(pick.bounds(fieldX + fieldW - 20, y, 20, 18));
         y += 24;
 
-        String existingScript = "";
-        if (!this.state.triggerInteract.blocks.isEmpty() && this.state.triggerInteract.blocks.getFirst() instanceof ScriptTriggerBlock sb) {
-            existingScript = sb.script;
-        }
-        this.interactScriptBox = this.addField(fieldX, y, w, existingScript);
+        this.interactScriptBox = new UITextbox(this.interactScript, value -> this.interactScript = value)
+                .placeholder("script_id (runs on right-click)");
+        this.interactScriptBox.bounds(fieldX, y, fieldW, 18);
+        this.root.add(this.interactScriptBox);
         y += 26;
 
-        this.addRenderableWidget(Button.builder(Component.literal("Invulnerable: " + (this.invulnerable ? "YES" : "NO")), b -> {
-            this.invulnerable = !this.invulnerable;
-            b.setMessage(Component.literal("Invulnerable: " + (this.invulnerable ? "YES" : "NO")));
-        }).bounds(left, y, 165, 20).build());
+        this.invulnerableToggle = new UIToggle("Invulnerable", this.state.invulnerable, v -> this.state.invulnerable = v);
+        this.invulnerableToggle.bounds(left + 10, y, 110, 18);
+        this.root.add(this.invulnerableToggle);
 
-        this.addRenderableWidget(Button.builder(Component.literal("Immovable: " + (this.immovable ? "YES" : "NO")), b -> {
-            this.immovable = !this.immovable;
-            b.setMessage(Component.literal("Immovable: " + (this.immovable ? "YES" : "NO")));
-        }).bounds(left + 175, y, 165, 20).build());
-        y += 30;
+        this.immovableToggle = new UIToggle("Immovable", this.state.immovable, v -> this.state.immovable = v);
+        this.immovableToggle.bounds(left + 128, y, 105, 18);
+        this.root.add(this.immovableToggle);
 
-        this.addRenderableWidget(Button.builder(Component.literal("Save NPC"), b -> this.saveAndClose())
-                .bounds(left, y, 165, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> this.onClose())
-                .bounds(left + 175, y, 165, 20).build());
-    }
+        this.lookAtPlayerToggle = new UIToggle("Look", this.state.lookAtPlayer, v -> this.state.lookAtPlayer = v);
+        this.lookAtPlayerToggle.bounds(left + 240, y, 100, 18);
+        this.root.add(this.lookAtPlayerToggle);
+        y += 28;
 
-    private EditBox addField(int x, int y, int w, String value) {
-        EditBox box = new EditBox(this.font, x, y, w, 18, Component.empty());
-        box.setMaxLength(256);
-        box.setValue(value == null ? "" : value);
-        this.addRenderableWidget(box);
-        return box;
+        this.root.add(new UIButton("Save NPC", b -> this.saveAndClose()).color(UITheme.POSITIVE)
+                .bounds(left + 10, y, (panelW - 28) / 2, 20));
+        this.root.add(new UIButton("Cancel", b -> this.onClose())
+                .bounds(left + 18 + (panelW - 28) / 2, y, (panelW - 28) / 2, 20));
     }
 
     private void saveAndClose() {
-        this.state.name = this.nameBox.getValue().trim();
-        this.state.faction = this.factionBox.getValue().trim();
-        this.state.maxHealth = parseFloat(this.healthBox.getValue(), 20.0F);
-        this.state.health = this.state.maxHealth;
-        this.state.speed = parseFloat(this.speedBox.getValue(), 1.0F);
-        this.state.invulnerable = this.invulnerable;
-        this.state.immovable = this.immovable;
-
+        this.state.name = this.nameBox.getText().trim();
+        this.state.faction = this.factionBox.getText().trim();
         this.state.morph.type = this.morphType;
-        this.state.morph.scale = parseFloat(this.scaleBox.getValue(), 1.0F);
-        String target = this.morphTargetBox.getValue().trim();
-        if (this.morphType == MorphData.MorphType.ENTITY) {
-            this.state.morph.entityId = target.isEmpty() ? "minecraft:villager" : target;
-        } else if (this.morphType == MorphData.MorphType.GECKOLIB) {
-            this.state.morph.geoModel = target;
-        } else {
-            this.state.morph.skin = target;
-        }
 
-        String scriptId = this.interactScriptBox.getValue().trim();
+        this.setMorphTarget(this.morphTargetBox.getText().trim());
+
+        String scriptId = this.interactScriptBox.getText().trim();
         if (!scriptId.isEmpty()) {
             this.state.triggerInteract.blocks.clear();
             ScriptTriggerBlock block = new ScriptTriggerBlock();
@@ -137,39 +153,44 @@ public class NpcEditorScreen extends Screen {
         this.onClose();
     }
 
-    private static float parseFloat(String raw, float fallback) {
-        try {
-            return Float.parseFloat(raw.trim());
-        } catch (Exception e) {
-            return fallback;
+    private String morphTarget() {
+        return switch (this.morphType) {
+            case ENTITY -> this.state.morph.entityId;
+            case GECKOLIB -> this.state.morph.geoModel;
+            case PLAYER -> this.state.morph.skin;
+        };
+    }
+
+    private void setMorphTarget(String value) {
+        switch (this.morphType) {
+            case ENTITY -> this.state.morph.entityId = value.isBlank() ? "minecraft:villager" : value;
+            case GECKOLIB -> this.state.morph.geoModel = value;
+            case PLAYER -> this.state.morph.skin = value;
         }
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics, mouseX, mouseY, partialTick);
-        int left = Math.max(20, (this.width - 340) / 2);
-        graphics.fill(left - 12, 14, left + 352, 246, 0xCC111118);
-        graphics.drawString(this.font, "Mappet NPC Editor (#" + this.entityId + ")", left, 22, 0xFFCC44);
+    protected void renderBackdrop(GuiGraphics graphics) {
+        super.renderBackdrop(graphics);
+        int panelW = 360;
+        int left = Math.max(16, (this.width - panelW) / 2);
+        graphics.fill(left, 16, left + panelW, 252, UITheme.BG_PANEL);
+        graphics.fill(left, 16, left + panelW, 36, UITheme.BG_HEADER);
+        graphics.fill(left, 36, left + panelW, 37, UITheme.ACCENT);
 
-        int y = 45;
-        graphics.drawString(this.font, "Name:", left, y, 0xDDDDDD);
+        graphics.drawString(this.font, "Mappet NPC Editor (#" + this.entityId + ")", left + 10, 22, UITheme.TEXT);
+
+        int y = 49;
+        graphics.drawString(this.font, "Name:", left + 10, y, UITheme.TEXT_MUTED);
         y += 24;
-        graphics.drawString(this.font, "Faction:", left, y, 0xDDDDDD);
+        graphics.drawString(this.font, "Faction:", left + 10, y, UITheme.TEXT_MUTED);
         y += 24;
-        graphics.drawString(this.font, "HP / Speed:", left, y, 0xDDDDDD);
+        graphics.drawString(this.font, "HP / Speed:", left + 10, y, UITheme.TEXT_MUTED);
         y += 26;
-        graphics.drawString(this.font, "Morph / Scale:", left, y, 0xDDDDDD);
+        graphics.drawString(this.font, "Morph / Scale:", left + 10, y, UITheme.TEXT_MUTED);
         y += 24;
-        graphics.drawString(this.font, "Entity / Skin:", left, y, 0xDDDDDD);
+        graphics.drawString(this.font, "Entity / Skin:", left + 10, y, UITheme.TEXT_MUTED);
         y += 24;
-        graphics.drawString(this.font, "Interact Script:", left, y, 0xDDDDDD);
-
-        super.render(graphics, mouseX, mouseY, partialTick);
-    }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
+        graphics.drawString(this.font, "Interact Script:", left + 10, y, UITheme.TEXT_MUTED);
     }
 }

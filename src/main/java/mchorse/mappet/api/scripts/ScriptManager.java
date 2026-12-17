@@ -34,6 +34,7 @@ public class ScriptManager extends FolderManager<Script> {
     private static final Pattern IMPORT_PATTERN = Pattern.compile("(?m)^\\s*import\\s+[\"']([^\"']+)[\"']\\s*;?");
 
     private final NashornScriptEngineFactory engineFactory = new NashornScriptEngineFactory();
+    private final javax.script.ScriptEngineManager jsr223Manager = new javax.script.ScriptEngineManager();
     private final ScriptFactory scriptFactory = new ScriptFactory();
     private final Map<String, Object> globalStorage = new HashMap<>();
     private final List<ScheduledTask> scheduledTasks = new ArrayList<>();
@@ -42,12 +43,34 @@ public class ScriptManager extends FolderManager<Script> {
         super(folder);
     }
 
-    private ScriptEngine createEngine() {
-        ScriptEngine engine = this.engineFactory.getScriptEngine(new String[]{"--language=es6", "-scripting"});
+    private ScriptEngine createEngine(boolean kotlin) {
+        ScriptEngine engine;
+        if (kotlin) {
+            engine = this.jsr223Manager.getEngineByExtension("kts");
+            if (engine == null) {
+                engine = this.jsr223Manager.getEngineByName("kotlin");
+            }
+            if (engine == null) {
+                throw new IllegalStateException("Kotlin JSR-223 script engine (.kts) is not installed on classpath (install Kotlin for Forge / kotlin-scripting-jsr223)");
+            }
+        } else {
+            engine = this.engineFactory.getScriptEngine(new String[]{"--language=es6", "-scripting"});
+        }
         Bindings bindings = engine.getBindings(ScriptContext.ENGINE_SCOPE);
         bindings.put("mappet", this.scriptFactory);
         bindings.put("global", this.globalStorage);
         return engine;
+    }
+
+    public boolean isKotlinAvailable() {
+        return this.jsr223Manager.getEngineByExtension("kts") != null
+                || this.jsr223Manager.getEngineByName("kotlin") != null;
+    }
+
+    private boolean isKotlinScript(String id) {
+        if (id != null && id.endsWith(".kts")) return true;
+        File kts = this.folder != null ? new File(this.folder, id + ".kts") : null;
+        return kts != null && kts.exists();
     }
 
     @Override
@@ -63,6 +86,43 @@ public class ScriptManager extends FolderManager<Script> {
             script.deserializeNBT(tag);
         }
         return script;
+    }
+
+    @Override
+    public File getFile(String name) {
+        if (name == null || name.isBlank()) return null;
+        if (name.endsWith(".kts")) {
+            File base = super.getFile(name.substring(0, name.length() - 4));
+            if (base == null) return null;
+            return new File(base.getParentFile(), base.getName().replaceAll("\\.js$", ".kts"));
+        }
+        if (name.endsWith(".js")) {
+            return super.getFile(name.substring(0, name.length() - 3));
+        }
+        File js = super.getFile(name);
+        if (js == null) return null;
+        File kts = new File(js.getParentFile(), js.getName().replaceAll("\\.js$", ".kts"));
+        return kts.exists() ? kts : js;
+    }
+
+    @Override
+    protected void recursiveFind(Set<String> set, File folder, String prefix) {
+        File[] files = folder.listFiles();
+        if (files == null) return;
+        for (File file : files) {
+            String name = file.getName();
+            if (file.isFile() && (name.endsWith(".js") || name.endsWith(".kts"))) {
+                String key = name.endsWith(".js") ? name.substring(0, name.length() - 3) : name;
+                set.add(prefix + key);
+            } else if (file.isDirectory()) {
+                File[] children = file.listFiles();
+                if (children != null && children.length > 0) {
+                    this.recursiveFind(set, file, prefix + name + "/");
+                } else {
+                    set.add(prefix + name + "/");
+                }
+            }
+        }
     }
 
     @Override
@@ -141,21 +201,22 @@ public class ScriptManager extends FolderManager<Script> {
 
         Set<String> visited = new HashSet<>();
         visited.add(id);
-        String resolvedCode = this.resolveImports(script.code, visited);
+        boolean kotlin = this.isKotlinScript(id);
+        String resolvedCode = kotlin ? script.code : this.resolveImports(script.code, visited);
 
-        ScriptEngine engine = this.createEngine();
+        ScriptEngine engine = this.createEngine(kotlin);
         ScriptEvent event = new ScriptEvent(context, id, function);
         engine.put("c", event);
-        engine.eval(resolvedCode);
+        Object evalResult = engine.eval(resolvedCode);
 
-        if (function != null && !function.isBlank() && engine instanceof Invocable invocable) {
+        if (!kotlin && function != null && !function.isBlank() && engine instanceof Invocable invocable) {
             return invocable.invokeFunction(function, event);
         }
-        return null;
+        return evalResult;
     }
 
     public Object executeInline(String code, DataContext context) throws ScriptException {
-        ScriptEngine engine = this.createEngine();
+        ScriptEngine engine = this.createEngine(false);
         ScriptEvent event = new ScriptEvent(context, "<inline>", "main");
         engine.put("c", event);
         return engine.eval(code);

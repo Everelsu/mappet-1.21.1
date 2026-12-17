@@ -4,7 +4,6 @@ import mchorse.mappet.api.quests.Quest;
 import mchorse.mappet.api.quests.Quests;
 import mchorse.mappet.api.quests.objectives.AbstractObjective;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -15,7 +14,7 @@ import java.util.List;
 /**
  * Player Quest Journal screen (opened with 'J' keybind).
  */
-public class QuestsScreen extends Screen {
+public class QuestsScreen extends MappetScreen {
     private final Quests quests = new Quests();
     private final List<Quest> list = new ArrayList<>();
     private Quest selected;
@@ -37,17 +36,17 @@ public class QuestsScreen extends Screen {
         int y = 36;
         for (Quest q : this.list) {
             if (y + 22 > this.height - 16) break;
-            this.addRenderableWidget(Button.builder(Component.literal(q.getTitle()), b -> this.selected = q)
-                    .bounds(14, y, 140, 20).build());
+            this.addRenderableWidget(DashboardButton.create(Component.literal(q.getTitle()), b -> this.selected = q)
+                    .bounds(14, y, 140, 20));
             y += 22;
         }
-        this.addRenderableWidget(Button.builder(Component.literal("Close"), b -> this.onClose())
-                .bounds(this.width - 70, 10, 56, 20).build());
+        this.addRenderableWidget(DashboardButton.create(Component.literal("Close"), b -> this.onClose())
+                .bounds(this.width - 70, 10, 56, 20));
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics, mouseX, mouseY, partialTick);
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
         graphics.fill(0, 0, this.width, 34, 0xCC111118);
         graphics.drawString(this.font, "Mappet Quests (" + this.list.size() + ")", 14, 13, 0xFFCC44);
 
@@ -70,7 +69,6 @@ public class QuestsScreen extends Screen {
             graphics.drawString(this.font, "No active quests.", 170, 48, 0xAAAAAA);
         }
 
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

@@ -7,11 +7,16 @@ import mchorse.mappet.api.events.EventManager;
 import mchorse.mappet.api.expressions.ExpressionManager;
 import mchorse.mappet.api.factions.FactionManager;
 import mchorse.mappet.api.misc.ServerSettings;
+import mchorse.mappet.api.logs.MapLog;
+import mchorse.mappet.api.huds.HudSceneManager;
 import mchorse.mappet.api.npcs.NpcManager;
 import mchorse.mappet.api.quests.QuestManager;
+import mchorse.mappet.api.quests.QuestChainManager;
 import mchorse.mappet.api.scripts.ScriptManager;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.ui.UIManager;
+import mchorse.mappet.api.triggers.Trigger;
+import mchorse.mappet.api.utils.DataContext;
 import mchorse.mappet.capabilities.MappetAttachments;
 import mchorse.mappet.commands.MappetCommands;
 import mchorse.mappet.events.MappetEventHandler;
@@ -46,11 +51,17 @@ public class Mappet {
     public static NpcManager npcs;
     public static FactionManager factions;
     public static QuestManager quests;
+    public static QuestChainManager chains;
     public static DialogueManager dialogues;
     public static CraftingManager crafting;
     public static EventManager events;
     public static UIManager uis;
     public static ServerSettings settings;
+    public static MapLog mapLog;
+    public static HudSceneManager huds;
+    public static mchorse.mappet.api.data.DataManager data;
+    public static mchorse.mappet.api.schematics.SchematicManager schematics;
+    public static mchorse.mappet.entities.NpcRespawnManager npcRespawns;
 
     public Mappet(IEventBus modEventBus, ModContainer modContainer) {
         LOGGER.info("Initializing Mappet for NeoForge 1.21.1");
@@ -72,6 +83,7 @@ public class Mappet {
         File mappetDir = new File(worldDir, MOD_ID);
         mappetDir.mkdirs();
 
+        mapLog = new MapLog();
         states = new States(new File(mappetDir, "states.json"));
         states.load();
 
@@ -80,12 +92,18 @@ public class Mappet {
         npcs = new NpcManager(new File(mappetDir, "npcs"));
         factions = new FactionManager(new File(mappetDir, "factions"));
         quests = new QuestManager(new File(mappetDir, "quests"));
+        chains = new QuestChainManager(new File(mappetDir, "chains"));
+        huds = new HudSceneManager(new File(mappetDir, "huds"));
         dialogues = new DialogueManager(new File(mappetDir, "dialogues"));
         crafting = new CraftingManager(new File(mappetDir, "crafting"));
         events = new EventManager(new File(mappetDir, "events"));
+        data = new mchorse.mappet.api.data.DataManager(new File(mappetDir, "data"));
+        schematics = new mchorse.mappet.api.schematics.SchematicManager(new File(mappetDir, "schematics"));
+        npcRespawns = new mchorse.mappet.entities.NpcRespawnManager();
         uis = new UIManager();
         settings = new ServerSettings(new File(mappetDir, "settings.json"));
         settings.load();
+        settings.getTrigger("server_load").trigger(new DataContext(event.getServer()));
 
         LOGGER.info("Loaded Mappet world data from {}", mappetDir.getAbsolutePath());
     }
@@ -107,15 +125,28 @@ public class Mappet {
         npcs = null;
         factions = null;
         quests = null;
+        chains = null;
         dialogues = null;
         crafting = null;
         events = null;
+        data = null;
+        schematics = null;
         uis = null;
+        settings = null;
+        mapLog = null;
+        huds = null;
     }
 
     private void onServerTick(ServerTickEvent.Post event) {
         if (scripts != null) {
             scripts.tick();
+        }
+        if (npcRespawns != null) {
+            npcRespawns.tick(event.getServer());
+        }
+        if (settings != null) {
+            Trigger trigger = settings.getTrigger("server_tick");
+            if (!trigger.isEmpty()) trigger.trigger(new DataContext(event.getServer()));
         }
     }
 

@@ -2,6 +2,7 @@ package mchorse.mappet.api.scripts.code;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.states.States;
+import mchorse.mappet.api.logs.MapLog;
 import mchorse.mappet.api.ui.UI;
 import mchorse.mappet.utils.NBTToJsonLike;
 import net.minecraft.nbt.CompoundTag;
@@ -10,8 +11,17 @@ import net.minecraft.nbt.CompoundTag;
  * Global `mappet` factory object exposed to JavaScript scripts.
  */
 public class ScriptFactory {
+    public final ScriptMath math = new ScriptMath();
+
     public ScriptVector createPos(double x, double y, double z) {
         return new ScriptVector(x, y, z);
+    }
+
+    public ScriptItemStack createItem(String itemId, int count) {
+        var rl = net.minecraft.resources.ResourceLocation.tryParse(itemId);
+        if (rl == null) return new ScriptItemStack(net.minecraft.world.item.ItemStack.EMPTY);
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(rl);
+        return new ScriptItemStack(new net.minecraft.world.item.ItemStack(item, Math.max(1, count)));
     }
 
     public UI createUI(String handlerScript, String handlerFunction) {
@@ -40,6 +50,8 @@ public class ScriptFactory {
             return new CompoundTag();
         }
     }
+
+    public MapLog getLogger() { return Mappet.mapLog; }
 
     public States getStates() {
         return Mappet.states;

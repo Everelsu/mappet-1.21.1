@@ -25,7 +25,7 @@ public class ConditionModelBlockEntityRenderer implements BlockEntityRenderer<Co
 
     @Override
     public void render(ConditionModelBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        MorphData morph = be.morph;
+        MorphData morph = be.clientMorph();
         if (morph == null || morph.type != MorphData.MorphType.ENTITY || morph.entityId.isBlank()) {
             return;
         }
@@ -44,7 +44,7 @@ public class ConditionModelBlockEntityRenderer implements BlockEntityRenderer<Co
 
     private Entity getOrCreateEntity(ConditionModelBlockEntity be, MorphData morph) {
         CachedEntity cached = this.cache.get(be);
-        if (cached != null && cached.entityId.equals(morph.entityId)) {
+        if (cached != null && cached.entityId.equals(morph.entityId) && cached.tag.equals(morph.entityNbt)) {
             return cached.entity;
         }
         if (be.getLevel() == null) {
@@ -62,10 +62,10 @@ public class ConditionModelBlockEntityRenderer implements BlockEntityRenderer<Co
             } catch (Exception ignored) {}
         }
         if (created != null) {
-            this.cache.put(be, new CachedEntity(morph.entityId, created));
+            this.cache.put(be, new CachedEntity(morph.entityId, morph.entityNbt.copy(), created));
         }
         return created;
     }
 
-    private record CachedEntity(String entityId, Entity entity) {}
+    private record CachedEntity(String entityId, net.minecraft.nbt.CompoundTag tag, Entity entity) {}
 }

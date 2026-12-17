@@ -62,6 +62,10 @@ public class ScriptEvent {
         return this.context.server;
     }
 
+    public ScriptServer getServerWrapper() {
+        return this.context.server != null ? new ScriptServer(this.context.server) : null;
+    }
+
     public Object getValue(String key) {
         return this.context.getValue(key);
     }

@@ -25,6 +25,7 @@ import mchorse.mappet.api.scripts.Script;
 import mchorse.mappet.api.scripts.ScriptManager;
 import mchorse.mappet.api.states.States;
 import mchorse.mappet.api.triggers.Trigger;
+import mchorse.mappet.api.triggers.blocks.CommandTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.ScriptTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.StateTriggerBlock;
 import mchorse.mappet.api.ui.UI;
@@ -67,6 +68,30 @@ class MappetCoreTest {
         Mappet.scripts = null;
         Mappet.npcs = null;
         Mappet.settings = null;
+    }
+
+    @Test
+    void testDashboardPersistsUnfinishedTrigger() {
+        Trigger trigger = Mappet.settings.getTrigger("block_interact");
+        CommandTriggerBlock block = new CommandTriggerBlock();
+        block.frequency = 4;
+        trigger.blocks.add(block);
+        assertTrue(trigger.isEmpty());
+
+        Mappet.settings.save();
+        ServerSettings reopened = new ServerSettings(tempDir.resolve("settings.json").toFile());
+        reopened.load();
+        assertInstanceOf(CommandTriggerBlock.class, reopened.getTrigger("block_interact").blocks.getFirst());
+        assertEquals(4, reopened.getTrigger("block_interact").blocks.getFirst().frequency);
+    }
+
+    @Test
+    void testDashboardNamesStayInTheirContentFolder() {
+        assertNull(Mappet.scripts.getFile("../script"));
+        assertNull(Mappet.scripts.getFile("folder/../script"));
+        assertNull(Mappet.scripts.getFile("folder\\script"));
+        assertNull(Mappet.scripts.getFile("folder/"));
+        assertEquals(tempDir.resolve("scripts/folder/script.js").toFile(), Mappet.scripts.getFile("folder/script"));
     }
 
     @Test
@@ -333,6 +358,104 @@ class MappetCoreTest {
         assertEquals(300.0, Mappet.states.getNumber("test_gold"), 1e-6);
         assertEquals(1, dispatcher.execute("mp script eval mappet.getStates().setNumber('from_cmd', 777)", source));
         assertEquals(777.0, Mappet.states.getNumber("from_cmd"), 1e-6);
+    }
+
+    @Test
+    void testPortedBbsMathBuilder() throws Exception {
+        var builder = new mchorse.mappet.math.MathBuilder();
+        var x = new mchorse.mappet.math.Variable("x", 10);
+        builder.register(x);
+
+        assertEquals(25.0, builder.parse("x > 5 ? 25 : 0").doubleValue(), 1e-6);
+        assertEquals(10.0, builder.parse("clamp(x * 2, 0, 10)").doubleValue(), 1e-6);
+        assertEquals(5.0, builder.parse("lerp(0, 10, 0.5)").doubleValue(), 1e-6);
+        assertEquals(1.0, builder.parse("sin(PI / 2)").doubleValue(), 1e-6);
+    }
+
+    @Test
+    void testNewConditionsTriggersDataAndSchematics() {
+        // DialogueConditionBlock
+        Mappet.states.readDialogue("intro", "met_king");
+        var dc = new mchorse.mappet.api.conditions.blocks.DialogueConditionBlock();
+        dc.target.target = TargetMode.GLOBAL;
+        dc.id = "intro";
+        dc.marker = "met_king";
+        assertTrue(dc.evaluate(new DataContext((MinecraftServer) null)));
+
+        // Condition & Trigger factory registration check
+        assertNotNull(Condition.FACTORY.create("item"));
+        assertNotNull(Condition.FACTORY.create("entity"));
+        assertNotNull(Condition.FACTORY.create("dialogue"));
+        assertNotNull(Condition.FACTORY.create("morph"));
+        assertNotNull(Trigger.FACTORY.create("item"));
+        assertNotNull(Trigger.FACTORY.create("morph"));
+        assertNotNull(Trigger.FACTORY.create("data"));
+
+        // Data preset & DataTriggerBlock
+        Mappet.data = new mchorse.mappet.api.data.DataManager(tempDir.resolve("data").toFile());
+        var preset = new mchorse.mappet.api.data.Data();
+        preset.clearGlobalStates = true;
+        Mappet.data.save("reset_all", preset);
+        Mappet.states.setNumber("temp_val", 99);
+        var dt = new mchorse.mappet.api.triggers.blocks.DataTriggerBlock();
+        dt.dataId = "reset_all";
+        dt.trigger(new DataContext((MinecraftServer) null));
+        assertFalse(Mappet.states.has("temp_val"));
+        Mappet.data = null;
+
+        // Schematic serialization round-trip
+        var schem = new mchorse.mappet.api.schematics.Schematic();
+        schem.width = 2;
+        schem.height = 1;
+        schem.length = 2;
+        CompoundTag stTag = new CompoundTag();
+        stTag.putString("Name", "minecraft:stone");
+        schem.blocks.add(new mchorse.mappet.api.schematics.Schematic.BlockEntry(0, 0, 0, stTag, null));
+        var schem2 = new mchorse.mappet.api.schematics.Schematic();
+        schem2.deserializeNBT(schem.serializeNBT());
+        assertEquals(2, schem2.width);
+        assertEquals(1, schem2.blocks.size());
+        assertEquals("minecraft:stone", schem2.blocks.getFirst().stateTag().getString("Name"));
+    }
+
+    @Test
+    void testNpcRespawnManagerAndCombatFields() {
+        NpcState st = new NpcState();
+        st.damage = 7.5F;
+        st.follow = "Steve";
+        st.respawn = true;
+        st.respawnDelay = 3;
+        NpcState copy = st.copy();
+        assertEquals(7.5F, copy.damage, 1e-5F);
+        assertEquals("Steve", copy.follow);
+        assertTrue(copy.respawn);
+        assertEquals(3, copy.respawnDelay);
+
+        var mgr = new mchorse.mappet.entities.NpcRespawnManager();
+        mgr.scheduleRaw(net.minecraft.resources.ResourceLocation.withDefaultNamespace("overworld"), 0, 64, 0, copy, 2);
+        assertEquals(1, mgr.getPendingCount());
+        mgr.tick(null);
+        assertEquals(1, mgr.getPendingCount());
+        mgr.tick(null);
+        assertEquals(0, mgr.getPendingCount());
+
+        // Fly & Ranged fields round-trip + Kotlin .kts discovery in ScriptManager
+        st.canFly = true;
+        st.ranged = true;
+        st.rangedDistance = 30.0F;
+        st.rangedCooldown = 15;
+        NpcState copy2 = st.copy();
+        assertTrue(copy2.canFly);
+        assertTrue(copy2.ranged);
+        assertEquals(30.0F, copy2.rangedDistance, 1e-5F);
+        assertEquals(15, copy2.rangedCooldown);
+
+        Script kts = new Script();
+        kts.setId("hello_kt.kts");
+        kts.code = "val x = 1 + 1";
+        assertTrue(Mappet.scripts.save("hello_kt.kts", kts));
+        assertTrue(Mappet.scripts.getKeys().contains("hello_kt.kts"));
+        assertNotNull(Mappet.scripts.load("hello_kt.kts"));
     }
 
     @Test

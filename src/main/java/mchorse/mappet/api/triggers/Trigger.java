@@ -2,8 +2,11 @@ package mchorse.mappet.api.triggers;
 
 import mchorse.mappet.api.triggers.blocks.AbstractTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.CommandTriggerBlock;
+import mchorse.mappet.api.triggers.blocks.DataTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.DialogueTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.EventTriggerBlock;
+import mchorse.mappet.api.triggers.blocks.ItemTriggerBlock;
+import mchorse.mappet.api.triggers.blocks.MorphTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.ScriptTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.SoundTriggerBlock;
 import mchorse.mappet.api.triggers.blocks.StateTriggerBlock;
@@ -28,7 +31,10 @@ public class Trigger implements ICompoundSerializable {
             .register("script", ScriptTriggerBlock.class, ScriptTriggerBlock::new, Colors.SCRIPT)
             .register("state", StateTriggerBlock.class, StateTriggerBlock::new, Colors.STATE)
             .register("dialogue", DialogueTriggerBlock.class, DialogueTriggerBlock::new, Colors.DIALOGUE)
-            .register("event", EventTriggerBlock.class, EventTriggerBlock::new, Colors.EVENT);
+            .register("event", EventTriggerBlock.class, EventTriggerBlock::new, Colors.EVENT)
+            .register("item", ItemTriggerBlock.class, ItemTriggerBlock::new, Colors.ITEM)
+            .register("morph", MorphTriggerBlock.class, MorphTriggerBlock::new, Colors.MORPH)
+            .register("data", DataTriggerBlock.class, DataTriggerBlock::new, Colors.ACTIVE);
 
     public final List<AbstractTriggerBlock> blocks = new ArrayList<>();
 

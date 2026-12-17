@@ -16,6 +16,10 @@ import java.util.Map;
 public class ServerSettings implements ICompoundSerializable {
     public final Map<String, Trigger> triggers = new LinkedHashMap<>();
     private final File file;
+    public static final java.util.List<String> GLOBAL_TRIGGERS = java.util.List.of(
+            "player_login", "player_logout", "player_respawn", "player_chat", "block_break", "block_place",
+            "block_interact", "block_click", "entity_death", "player_death",
+            "player_entity_interact", "player_item_interact", "player_journal", "server_load", "server_tick");
 
     public ServerSettings(File file) {
         this.file = file;
@@ -23,15 +27,7 @@ public class ServerSettings implements ICompoundSerializable {
     }
 
     private void registerDefaultTriggers() {
-        for (String key : new String[]{
-                "player_login",
-                "player_logout",
-                "player_respawn",
-                "player_chat",
-                "block_break",
-                "block_place",
-                "entity_death"
-        }) {
+        for (String key : GLOBAL_TRIGGERS) {
             this.triggers.put(key, new Trigger());
         }
     }
@@ -45,7 +41,7 @@ public class ServerSettings implements ICompoundSerializable {
         CompoundTag tag = new CompoundTag();
         CompoundTag triggersTag = new CompoundTag();
         for (Map.Entry<String, Trigger> entry : this.triggers.entrySet()) {
-            if (!entry.getValue().isEmpty()) {
+            if (!entry.getValue().blocks.isEmpty()) {
                 triggersTag.put(entry.getKey(), entry.getValue().serializeNBT());
             }
         }

@@ -25,8 +25,11 @@ import net.minecraft.world.phys.Vec3;
  */
 public class MappetCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("mappet").executes(context ->
+                mchorse.mappet.network.MappetNetwork.openDashboard(context.getSource().getPlayerOrException())));
         dispatcher.register(Commands.literal("mp")
                 .requires(source -> source.hasPermission(2))
+                .then(HudCommands.root())
                 .then(Commands.literal("state")
                         .then(Commands.literal("set")
                                 .then(Commands.argument("key", StringArgumentType.word())
@@ -190,6 +193,43 @@ public class MappetCommands {
                                                     net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
                                                             player, new mchorse.mappet.network.MappetNetwork.OpenCraftingPayload(id, table.serializeNBT()));
                                                     return 1;
+                                                })))))
+                .then(Commands.literal("data")
+                        .then(Commands.literal("load")
+                                .then(Commands.argument("id", StringArgumentType.string())
+                                        .executes(ctx -> {
+                                            String id = StringArgumentType.getString(ctx, "id");
+                                            ServerPlayer p = ctx.getSource().getEntity() instanceof ServerPlayer sp ? sp : null;
+                                            return (Mappet.data != null && Mappet.data.apply(id, p, ctx.getSource().getServer())) ? 1 : 0;
+                                        })
+                                        .then(Commands.argument("player", EntityArgument.player())
+                                                .executes(ctx -> {
+                                                    String id = StringArgumentType.getString(ctx, "id");
+                                                    ServerPlayer p = EntityArgument.getPlayer(ctx, "player");
+                                                    return (Mappet.data != null && Mappet.data.apply(id, p, ctx.getSource().getServer())) ? 1 : 0;
+                                                })))))
+                .then(Commands.literal("schematic")
+                        .then(Commands.literal("save")
+                                .then(Commands.argument("id", StringArgumentType.string())
+                                        .then(Commands.argument("from", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .then(Commands.argument("to", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                        .executes(ctx -> {
+                                                            String id = StringArgumentType.getString(ctx, "id");
+                                                            var from = net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "from");
+                                                            var to = net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "to");
+                                                            boolean ok = Mappet.schematics != null && Mappet.schematics.saveFromWorld(id, ctx.getSource().getLevel(), from, to);
+                                                            ctx.getSource().sendSuccess(() -> Component.literal(ok ? "Saved schematic: " + id : "Failed to save schematic: " + id), false);
+                                                            return ok ? 1 : 0;
+                                                        })))))
+                        .then(Commands.literal("place")
+                                .then(Commands.argument("id", StringArgumentType.string())
+                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .executes(ctx -> {
+                                                    String id = StringArgumentType.getString(ctx, "id");
+                                                    var pos = net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos");
+                                                    boolean ok = Mappet.schematics != null && Mappet.schematics.placeInWorld(id, ctx.getSource().getLevel(), pos, true);
+                                                    ctx.getSource().sendSuccess(() -> Component.literal(ok ? "Placed schematic: " + id : "Schematic not found: " + id), false);
+                                                    return ok ? 1 : 0;
                                                 })))))
         );
     }

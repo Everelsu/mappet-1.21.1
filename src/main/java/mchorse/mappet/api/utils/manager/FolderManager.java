@@ -111,10 +111,17 @@ public abstract class FolderManager<T extends AbstractData> implements IManager<
     }
 
     public File getFile(String name) {
-        if (this.folder == null) {
+        if (this.folder == null || name == null || name.isBlank()) return null;
+        for (String part : name.split("/", -1)) {
+            if (part.isBlank() || part.equals(".") || part.equals("..") || part.indexOf('\\') >= 0
+                    || part.indexOf(':') >= 0 || part.indexOf(0) >= 0) return null;
+        }
+        File file = new File(this.folder, name + this.getExtension());
+        try {
+            return file.getCanonicalFile().toPath().startsWith(this.folder.getCanonicalFile().toPath()) ? file : null;
+        } catch (java.io.IOException | java.nio.file.InvalidPathException exception) {
             return null;
         }
-        return new File(this.folder, name + this.getExtension());
     }
 
     public File getFolder() {

@@ -2,8 +2,11 @@ package mchorse.mappet.api.conditions;
 
 import mchorse.mappet.Mappet;
 import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.api.utils.ReforgedGraphData;
 import mchorse.mappet.utils.ICompoundSerializable;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 
 /**
  * Convenience wrapper allowing either an inline expression or a full Condition block chain.
@@ -42,15 +45,23 @@ public class Checker implements ICompoundSerializable {
 
     @Override
     public void deserializeNBT(CompoundTag tag) {
-        try {
-            this.mode = Mode.valueOf(tag.getString("Mode"));
-        } catch (Exception ignored) {
-            this.mode = Mode.CONDITION;
-        }
+        this.mode = tag.contains("Mode", Tag.TAG_ANY_NUMERIC)
+                ? (tag.getInt("Mode") == 0 ? Mode.EXPRESSION : Mode.CONDITION)
+                : mchorse.mappet.utils.EnumUtils.getValue(tag.getString("Mode"), Mode.values(), Mode.CONDITION);
         this.expression = tag.getString("Expression");
-        if (tag.contains("Condition")) {
-            this.condition.deserializeNBT(tag.getCompound("Condition"));
+        this.condition.deserializeNBT(tag.getCompound("Condition"));
+    }
+
+    public boolean read(Tag tag) {
+        CompoundTag copy = tag instanceof CompoundTag compound ? compound.copy() : new CompoundTag();
+        boolean supported = ReforgedGraphData.translateConditions(copy);
+        this.deserializeNBT(copy);
+        if (tag instanceof StringTag string) {
+            this.mode = Mode.EXPRESSION;
+            this.expression = string.getAsString();
         }
+        return this.mode == Mode.EXPRESSION || (supported && this.condition.blocks.size()
+                == copy.getCompound("Condition").getList("Blocks", Tag.TAG_COMPOUND).size());
     }
 
     public enum Mode {

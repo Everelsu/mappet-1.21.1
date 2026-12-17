@@ -57,6 +57,10 @@ public class ScriptPlayer extends ScriptEntity {
         return this.player.getOffhandItem();
     }
 
+    public ScriptInventory getInventory() {
+        return new ScriptInventory(this.player.getInventory());
+    }
+
     public boolean giveItem(String itemId, int count) {
         ResourceLocation rl = ResourceLocation.tryParse(itemId);
         if (rl == null) {
@@ -145,6 +149,16 @@ public class ScriptPlayer extends ScriptEntity {
         if (table == null) return false;
         PacketDistributor.sendToPlayer(this.player, new MappetNetwork.OpenCraftingPayload(tableId, table.serializeNBT()));
         return true;
+    }
+
+    public boolean setupHUD(String id) { return Mappet.huds != null && Mappet.huds.setup(this.player, id, false); }
+
+    public void closeHUD(String id) { if (Mappet.huds != null) Mappet.huds.close(this.player, id); }
+
+    public void closeAllHUD() { this.closeHUD("*"); }
+
+    public void changeHUDMorph(String id, int index, net.minecraft.nbt.CompoundTag morph) {
+        if (Mappet.huds != null) Mappet.huds.changeMorph(this.player, id, index, morph);
     }
 
     public void showHud(String id, String text, int x, int y, int color) {

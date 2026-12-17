@@ -1,9 +1,16 @@
 package mchorse.mappet.entities;
 
+import mchorse.mappet.Mappet;
 import mchorse.mappet.api.npcs.NpcState;
 import mchorse.mappet.api.utils.DataContext;
+import mchorse.mappet.entities.ai.NpcFactionTargetGoal;
+import mchorse.mappet.entities.ai.NpcFlyGoal;
+import mchorse.mappet.entities.ai.NpcFollowGoal;
+import mchorse.mappet.entities.ai.NpcMeleeAttackGoal;
 import mchorse.mappet.entities.ai.NpcPatrolGoal;
+import mchorse.mappet.entities.ai.NpcRangedAttackGoal;
 import mchorse.mappet.entities.ai.NpcReturnToPostGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -56,10 +63,17 @@ public class EntityNpc extends PathfinderMob {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new NpcRangedAttackGoal(this));
+        this.goalSelector.addGoal(1, new NpcMeleeAttackGoal(this));
+        this.goalSelector.addGoal(2, new NpcFlyGoal(this));
+        this.goalSelector.addGoal(2, new NpcFollowGoal(this));
         this.goalSelector.addGoal(3, new NpcPatrolGoal(this));
         this.goalSelector.addGoal(4, new NpcReturnToPostGoal(this));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        this.targetSelector.addGoal(2, new NpcFactionTargetGoal(this));
     }
 
     public NpcState getState() {
@@ -108,6 +122,15 @@ public class EntityNpc extends PathfinderMob {
         this.setInvulnerable(this.state.invulnerable);
         this.setCanPickUpLoot(this.state.canPickUpLoot);
         this.setNoAi(this.state.immovable);
+        this.setNoGravity(this.state.canFly);
+    }
+
+    @Override
+    public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
+        if (this.state.canFly) {
+            return false;
+        }
+        return super.causeFallDamage(fallDistance, multiplier, source);
     }
 
     @Override
@@ -152,8 +175,13 @@ public class EntityNpc extends PathfinderMob {
     @Override
     public void die(DamageSource cause) {
         super.die(cause);
-        if (!this.level().isClientSide && !this.state.triggerDied.isEmpty()) {
-            this.state.triggerDied.trigger(new DataContext(this, cause.getEntity()));
+        if (!this.level().isClientSide) {
+            if (!this.state.triggerDied.isEmpty()) {
+                this.state.triggerDied.trigger(new DataContext(this, cause.getEntity()));
+            }
+            if (Mappet.npcRespawns != null) {
+                Mappet.npcRespawns.scheduleRespawn(this);
+            }
         }
     }
 

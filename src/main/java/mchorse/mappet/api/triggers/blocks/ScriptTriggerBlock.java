@@ -24,6 +24,7 @@ public class ScriptTriggerBlock extends AbstractTriggerBlock {
                 Mappet.scripts.execute(this.script, this.function.isBlank() ? "main" : this.function, context);
             }
         } catch (Exception e) {
+            if (Mappet.mapLog != null) Mappet.mapLog.error("Script " + (this.inline ? "<inline>" : this.script) + ": " + e.getMessage());
             Mappet.LOGGER.error("Error executing script trigger '{}'", this.inline ? "<inline>" : this.script, e);
         }
     }

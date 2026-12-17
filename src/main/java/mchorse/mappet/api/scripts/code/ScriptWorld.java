@@ -72,6 +72,23 @@ public class ScriptWorld {
         return this.level.setBlock(new BlockPos(x, y, z), block.defaultBlockState(), 3);
     }
 
+    public ScriptBlockState getBlockState(int x, int y, int z) {
+        return new ScriptBlockState(this.level.getBlockState(new BlockPos(x, y, z)));
+    }
+
+    public boolean setBlockState(ScriptBlockState state, int x, int y, int z) {
+        return state != null && this.level.setBlock(new BlockPos(x, y, z), state.getMinecraftBlockState(), 3);
+    }
+
+    public ScriptTileEntity getTileEntity(int x, int y, int z) {
+        var be = this.level.getBlockEntity(new BlockPos(x, y, z));
+        return be != null ? new ScriptTileEntity(be) : null;
+    }
+
+    public boolean placeSchematic(String id, int x, int y, int z) {
+        return Mappet.schematics != null && Mappet.schematics.placeInWorld(id, this.level, new BlockPos(x, y, z), true);
+    }
+
     public void playSound(String soundId, double x, double y, double z, float volume, float pitch) {
         ResourceLocation rl = ResourceLocation.tryParse(soundId);
         if (rl == null) {

@@ -1,6 +1,7 @@
 package mchorse.mappet.client.renders;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import mchorse.mappet.api.morphs.GeckoLibCompat;
 import mchorse.mappet.api.morphs.MorphData;
 import mchorse.mappet.entities.EntityNpc;
 import net.minecraft.client.Minecraft;
@@ -37,6 +38,14 @@ public class NpcEntityRenderer extends HumanoidMobRenderer<EntityNpc, PlayerMode
     @Override
     public void render(EntityNpc entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         MorphData morph = entity.getState().morph;
+        if (morph != null && morph.type == MorphData.MorphType.GECKOLIB && GeckoLibCompat.isLoaded()) {
+            if (GeckoLibMorphRenderer.render(entity, morph, entityYaw, partialTicks, poseStack, buffer, packedLight)) {
+                if (this.shouldShowName(entity)) {
+                    this.renderNameTag(entity, entity.getDisplayName(), poseStack, buffer, packedLight, partialTicks);
+                }
+                return;
+            }
+        }
         if (morph != null && morph.type == MorphData.MorphType.ENTITY && !morph.entityId.isBlank()) {
             Entity dummy = this.getOrCreateMorphEntity(entity, morph);
             if (dummy != null) {

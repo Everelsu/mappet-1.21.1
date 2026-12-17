@@ -92,4 +92,23 @@ public class ScriptEntity {
     public States getStates() {
         return MappetAttachments.getStates(this.entity);
     }
+
+    public ScriptRayTrace rayTrace(double maxDistance) {
+        net.minecraft.world.phys.Vec3 eye = this.entity.getEyePosition();
+        net.minecraft.world.phys.Vec3 look = this.entity.getViewVector(1.0F);
+        net.minecraft.world.phys.Vec3 end = eye.add(look.scale(maxDistance));
+        var blockHit = this.entity.level().clip(new net.minecraft.world.level.ClipContext(
+                eye, end,
+                net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE,
+                this.entity
+        ));
+        double bestDistSq = blockHit.getType() != net.minecraft.world.phys.HitResult.Type.MISS
+                ? eye.distanceToSqr(blockHit.getLocation())
+                : maxDistance * maxDistance;
+        var aabb = this.entity.getBoundingBox().expandTowards(look.scale(maxDistance)).inflate(1.0D);
+        var entityHit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(
+                this.entity, eye, end, aabb, e -> !e.isSpectator() && e.isPickable(), bestDistSq);
+        return new ScriptRayTrace(entityHit != null ? entityHit : blockHit);
+    }
 }

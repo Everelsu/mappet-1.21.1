@@ -36,6 +36,14 @@ public class NpcState implements ICompoundSerializable {
     public boolean hasPost = false;
     public BlockPos postPosition = BlockPos.ZERO;
     public float postRadius = 1.0F;
+    public String follow = "";
+    public boolean respawn = false;
+    public int respawnDelay = 100;
+    public boolean respawnSaveUUID = false;
+    public boolean canFly = false;
+    public boolean ranged = false;
+    public float rangedDistance = 24.0F;
+    public int rangedCooldown = 25;
 
     public final List<BlockPos> patrol = new ArrayList<>();
     public boolean patrolCirculate = false;
@@ -75,6 +83,14 @@ public class NpcState implements ICompoundSerializable {
         tag.putBoolean("HasPost", this.hasPost);
         tag.putLong("PostPosition", this.postPosition.asLong());
         tag.putFloat("PostRadius", this.postRadius);
+        if (!this.follow.isEmpty()) tag.putString("Follow", this.follow);
+        tag.putBoolean("Respawn", this.respawn);
+        tag.putInt("RespawnDelay", this.respawnDelay);
+        tag.putBoolean("RespawnSaveUUID", this.respawnSaveUUID);
+        tag.putBoolean("CanFly", this.canFly);
+        tag.putBoolean("Ranged", this.ranged);
+        tag.putFloat("RangedDistance", this.rangedDistance);
+        tag.putInt("RangedCooldown", this.rangedCooldown);
 
         ListTag patrolList = new ListTag();
         for (BlockPos pos : this.patrol) {
@@ -118,6 +134,14 @@ public class NpcState implements ICompoundSerializable {
         this.hasPost = tag.getBoolean("HasPost");
         this.postPosition = tag.contains("PostPosition") ? BlockPos.of(tag.getLong("PostPosition")) : BlockPos.ZERO;
         this.postRadius = tag.contains("PostRadius") ? tag.getFloat("PostRadius") : 1.0F;
+        this.follow = tag.getString("Follow");
+        this.respawn = tag.getBoolean("Respawn");
+        this.respawnDelay = tag.contains("RespawnDelay") ? Math.max(1, tag.getInt("RespawnDelay")) : 100;
+        this.respawnSaveUUID = tag.getBoolean("RespawnSaveUUID");
+        this.canFly = tag.getBoolean("CanFly");
+        this.ranged = tag.getBoolean("Ranged");
+        this.rangedDistance = tag.contains("RangedDistance") ? tag.getFloat("RangedDistance") : 24.0F;
+        this.rangedCooldown = tag.contains("RangedCooldown") ? Math.max(5, tag.getInt("RangedCooldown")) : 25;
 
         this.patrol.clear();
         ListTag patrolList = tag.getList("Patrol", Tag.TAG_COMPOUND);

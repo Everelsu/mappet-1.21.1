@@ -45,7 +45,7 @@ public class MappetRegistries {
     public static final DeferredBlock<EmitterBlock> EMITTER_BLOCK = BLOCKS.register(
             "emitter", () -> new EmitterBlock(BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()));
     public static final DeferredBlock<TriggerBlock> TRIGGER_BLOCK = BLOCKS.register(
-            "trigger", () -> new TriggerBlock(BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()));
+            "trigger", () -> new TriggerBlock(BlockBehaviour.Properties.of().dynamicShape().strength(-1.0F, 3600000.0F).noLootTable()));
     public static final DeferredBlock<RegionBlock> REGION_BLOCK = BLOCKS.register(
             "region", () -> new RegionBlock(BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable()));
     public static final DeferredBlock<ConditionModelBlock> CONDITION_MODEL_BLOCK = BLOCKS.register(

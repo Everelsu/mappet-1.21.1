@@ -2,6 +2,7 @@ package mchorse.mappet.api.utils;
 
 import com.mojang.brigadier.StringReader;
 import mchorse.mappet.Mappet;
+import net.minecraft.commands.CommandResultCallback;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.selector.EntitySelector;
@@ -149,6 +150,10 @@ public class DataContext {
     }
 
     public int execute(String command) {
+        return this.execute(command, CommandResultCallback.EMPTY);
+    }
+
+    public int execute(String command, CommandResultCallback callback) {
         if (this.server == null || command == null || command.isBlank()) {
             return 0;
         }
@@ -157,7 +162,7 @@ public class DataContext {
             processed = processed.substring(1);
         }
         try {
-            this.server.getCommands().performPrefixedCommand(this.getCommandSource(), processed);
+            this.server.getCommands().performPrefixedCommand(this.getCommandSource().withCallback(callback), processed);
             return 1;
         } catch (Exception e) {
             Mappet.LOGGER.error("Failed to execute command '{}'", processed, e);

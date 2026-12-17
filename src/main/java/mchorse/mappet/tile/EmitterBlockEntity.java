@@ -8,6 +8,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,13 +38,25 @@ public class EmitterBlockEntity extends BlockEntity {
         }
         be.tickCounter = 0;
 
-        DataContext context = new DataContext(serverLevel).setPos(pos);
-        boolean powered = !be.checker.isEmpty() && be.checker.check(context);
+        boolean powered = be.shouldPower(serverLevel, pos, state.getValue(EmitterBlock.POWERED));
 
         if (state.getValue(EmitterBlock.POWERED) != powered) {
             level.setBlock(pos, state.setValue(EmitterBlock.POWERED, powered), 3);
             level.updateNeighborsAt(pos, state.getBlock());
         }
+    }
+
+    private boolean shouldPower(ServerLevel level, BlockPos pos, boolean wasPowered) {
+        if (this.checker.isEmpty()) return false;
+        DataContext context = new DataContext(level).setPos(pos);
+        if (this.radius <= 0) return this.checker.check(context);
+
+        Vec3 center = Vec3.atBottomCenterOf(pos);
+        double radiusSquared = (double) this.radius * this.radius;
+        List<ServerPlayer> nearby = level.getPlayers(player -> player.distanceToSqr(center) <= radiusSquared);
+        if (nearby.isEmpty()) return !this.disable && wasPowered;
+        return this.checker.check(context)
+                || nearby.stream().anyMatch(player -> this.checker.check(new DataContext(player)));
     }
 
     @Override

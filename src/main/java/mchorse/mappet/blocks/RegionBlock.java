@@ -1,9 +1,14 @@
 package mchorse.mappet.blocks;
 
 import com.mojang.serialization.MapCodec;
+import mchorse.mappet.network.BlockEditorNetwork;
+import net.minecraft.server.level.ServerPlayer;
 import mchorse.mappet.MappetRegistries;
 import mchorse.mappet.tile.RegionBlockEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
@@ -28,6 +33,15 @@ public class RegionBlock extends BaseEntityBlock {
     @Override
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.isCreative()) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof RegionBlockEntity block) {
+            BlockEditorNetwork.open(serverPlayer, block);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Nullable

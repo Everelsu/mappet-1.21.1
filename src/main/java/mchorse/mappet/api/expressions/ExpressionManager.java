@@ -88,15 +88,19 @@ public class ExpressionManager {
     }
 
     public Object eval(String expression, DataContext context) {
+        return this.eval(expression, context, 0.0);
+    }
+
+    public Object eval(String expression, DataContext context, Object fallback) {
         if (expression == null || expression.isBlank()) {
-            return 0.0;
+            return fallback;
         }
         try {
             Parser parser = new Parser(expression, context, this.functions);
             return parser.parseExpression();
         } catch (Exception e) {
             Mappet.LOGGER.warn("Failed to evaluate expression '{}': {}", expression, e.getMessage());
-            return 0.0;
+            return fallback;
         }
     }
 

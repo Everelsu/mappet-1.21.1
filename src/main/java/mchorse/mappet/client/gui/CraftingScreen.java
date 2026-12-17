@@ -4,7 +4,6 @@ import mchorse.mappet.api.crafting.CraftingRecipe;
 import mchorse.mappet.api.crafting.CraftingTable;
 import mchorse.mappet.network.MappetNetwork;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -13,7 +12,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * Interactive Mappet Crafting Table screen.
  */
-public class CraftingScreen extends Screen {
+public class CraftingScreen extends MappetScreen {
     private final String tableId;
     private final CraftingTable table = new CraftingTable();
     private int selectedIndex = 0;
@@ -34,24 +33,24 @@ public class CraftingScreen extends Screen {
             final int idx = i;
             CraftingRecipe r = this.table.recipes.get(i);
             String label = r.title.isEmpty() ? ("Recipe #" + (i + 1)) : r.title;
-            this.addRenderableWidget(Button.builder(Component.literal(label), b -> this.selectedIndex = idx)
-                    .bounds(14, y, 150, 20).build());
+            this.addRenderableWidget(DashboardButton.create(Component.literal(label), b -> this.selectedIndex = idx)
+                    .bounds(14, y, 150, 20));
             y += 22;
         }
 
         if (!this.table.recipes.isEmpty()) {
-            this.addRenderableWidget(Button.builder(Component.literal(this.table.action), b -> {
+            this.addRenderableWidget(DashboardButton.create(Component.literal(this.table.action), b -> {
                 PacketDistributor.sendToServer(new MappetNetwork.CraftRecipePayload(this.tableId, this.selectedIndex));
-            }).bounds(180, this.height - 34, 120, 20).build());
+            }).bounds(180, this.height - 34, 120, 20));
         }
 
-        this.addRenderableWidget(Button.builder(Component.literal("Close"), b -> this.onClose())
-                .bounds(this.width - 70, 10, 56, 20).build());
+        this.addRenderableWidget(DashboardButton.create(Component.literal("Close"), b -> this.onClose())
+                .bounds(this.width - 70, 10, 56, 20));
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics, mouseX, mouseY, partialTick);
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
         graphics.fill(0, 0, this.width, 34, 0xCC111118);
         String header = this.table.title.isEmpty() ? ("Crafting: " + this.tableId) : this.table.title;
         graphics.drawString(this.font, header, 14, 13, 0x33CC88);
@@ -81,7 +80,6 @@ public class CraftingScreen extends Screen {
             }
         }
 
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

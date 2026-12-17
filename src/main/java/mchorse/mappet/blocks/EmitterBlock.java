@@ -1,9 +1,14 @@
 package mchorse.mappet.blocks;
 
 import com.mojang.serialization.MapCodec;
+import mchorse.mappet.network.BlockEditorNetwork;
+import net.minecraft.server.level.ServerPlayer;
 import mchorse.mappet.MappetRegistries;
 import mchorse.mappet.tile.EmitterBlockEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -50,6 +55,15 @@ public class EmitterBlock extends BaseEntityBlock {
     @Override
     protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         return state.getValue(POWERED) ? 15 : 0;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.isCreative()) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof EmitterBlockEntity block) {
+            BlockEditorNetwork.open(serverPlayer, block);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Nullable
